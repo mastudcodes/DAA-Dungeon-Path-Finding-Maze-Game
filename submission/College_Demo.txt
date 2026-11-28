@@ -1,0 +1,33 @@
+DUNGEON NAVIGATOR - FIVE-MINUTE COLLEGE DEMO
+TY-CS-H-Group 7 | Computer Engineering | Guide: Smita Mande
+
+1. Launch python main.py and choose Start Adventure.
+2. Explain rooms as vertices, one-way passages as weighted edges, and room rewards.
+3. Open AID/F1. Dijkstra shows cost 8, treasure 15, failing the 35 target.
+4. Select Dijkstra only to preview. Explain that a preview does not open sealed gates.
+5. Reopen Aid and compare Reward DP: cost 10, treasure 40, remaining budget 2.
+6. Select Auto-Solve. Show that the HUD labels DP AUTO-SOLVE and ordinary moves charge costs.
+7. Pause with P/Escape, resume, and show the final Victory popup.
+8. Optional: restart, move manually to Room 2, then start Auto-Solve to show progress preservation.
+9. Use Next Level/N to continue through Ember Catacombs and Astral Citadel.
+10. Demonstrate failure modes using the commands below.
+
+python main.py --scenario treasure
+Choose Start Adventure, then 1, 3, 6, 7. Result: 15/35 treasure and 4 travel left.
+
+python main.py --scenario budget
+Choose Start Adventure, then 2, 4, 6. Result: 40 treasure, 0 travel, final edge needs 2.
+
+Both failures are available on every map:
+python main.py --level 2 --scenario treasure   (route 1,4,7,8; 18/42 gold)
+python main.py --level 2 --scenario budget     (route 2,6,7; 42 gold, 0 travel)
+python main.py --level 3 --scenario treasure   (route 1,4,7,9; 18/55 gold)
+python main.py --level 3 --scenario budget     (route 2,5,6,8; 64 gold, 0 travel)
+
+python -m unittest discover -s tests -v
+Expected release suite: 101 tests pass. Test_Results.txt preserves the actual release run.
+
+Before submission: fill in college and roll numbers in the editable HTML report.
+Use the PDF as a fixed-layout copy. Presentation text and tables remain editable in PowerPoint.
+The final archive contains source, README, tests, screenshots and submission materials.
+Game runtime requires installed Python with Tkinter. No pip dependencies are needed.

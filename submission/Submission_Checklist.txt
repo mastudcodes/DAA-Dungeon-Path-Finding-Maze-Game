@@ -1,0 +1,43 @@
+DUNGEON NAVIGATOR - SUBMISSION CHECKLIST
+TY-CS-H-Group 7
+Department: Computer Engineering
+Guide: Smita Mande
+Date: 28 November 2026
+
+IMPLEMENTED AND CHECKED
+[x] Python/Tkinter offline desktop game and single main.py entry point
+[x] Modular graph, algorithms, game state, rendering, interface and advice
+[x] Eight-room default DAG with the requested rewards, edges, budget and target
+[x] Manual heapq Dijkstra, Kahn cycle detection and budget-indexed reward DP
+[x] Minimum qualifying cost, deterministic parents and reconstructed routes
+[x] Expected shortest route: cost 8, treasure 15
+[x] Expected qualifying route: cost 10, treasure 40, remaining budget 2
+[x] Directed legal movement, one-time collection, travel charges and validation
+[x] Victory, insufficient-treasure defeat, travel failure and early impossibility
+[x] Three themed maps, next-level progression and unlocked level selection
+[x] Restart Level buttons and complete state reset
+[x] Pixel-art rooms, tiled corridors, distinct doors, hero, chests and portal
+[x] Main menu, instructions, guide, HUD, Pause and outcome popups
+[x] Explicit Dijkstra and DP assistance, optional previews and comparison
+[x] DP Auto-Solve, Stop, manual/algorithm labels and pause-safe playback
+[x] Playable treasure and budget failures on all three levels; tested popup restart
+[x] 101 passing automated tests, including 80 small-DAG exhaustive comparisons
+[x] Actual screenshots, release-test log and local benchmark evidence
+[x] Eleven-page project report covering all twenty requested sections
+[x] Editable HTML report, fourteen-slide editable PowerPoint, speaker notes
+[x] Thirty viva questions and a five-minute college demo script
+
+BEFORE COLLEGE SUBMISSION
+[ ] Fill in college name and roll numbers in the editable HTML report
+[ ] Apply any department-specific cover, certificate, signature or binding rules
+[ ] Review the viva guide and demonstrate the game on the evaluation computer
+
+SCOPE NOTES
+Three designed levels (8, 9 and 10 rooms) plus both failure scenarios per level
+are included. Campaign progress is session-only.
+The solver requires a DAG and nonnegative integer costs. Large numeric budgets
+can require substantial DP memory. Sound and standalone executable packaging
+are optional extensions and are not included. The game needs Python/Tkinter.
+The PowerPoint passed structural/layout/import checks and rendered review;
+native PowerPoint execution is not claimed. PDF and slide page renders were
+visually checked. Core game art has no external sprite dependency.

@@ -1,0 +1,21 @@
+{
+  "algorithms.py": "268ea23fbc2e9b4f78beea3d38d47ac3c814d4b64e5d0d6c8508d2e753ad998e",
+  "assistance.py": "42ff3811982ab632bf01702267e1246279474bceb9391f870c93728d7bc939e3",
+  "dungeon_data.py": "df452718505e8c6c78e73b8ff5e55c9ff474620990a415c6b263ad009ae391eb",
+  "game.py": "3a9f199dfc89fc3c98547654fc9e190da75a0440080835c5ad6e4da6813be05e",
+  "interface.py": "fdbdde7a071df8b99ade4f82bf503b68858eaffed7592458a0ec2cbb47e96e6c",
+  "levels.py": "7f6a4ed93e1858db62b37ce36baf9389bf95d07794dff80f475549adf995a351",
+  "main.py": "fd15c561df751fb68186cf8441ea69ff48ef42de5a1ad1235b1e3d8b9e261f52",
+  "scenarios.py": "88dfa888172adb1b7c055d84627b991619883be7a84c7e5959616376fb0f8a6f",
+  "visualization.py": "f771db278e1bb089c0b928684d5ef477c2b90ab98022092b43bd269cc30d1d7f",
+  "tests/__init__.py": "78f43bea24914025af59f80bed6ac6d46f17c3f211bb93702c5fab4efe138de8",
+  "tests/test_algorithms.py": "32d2edb289bc595d1afb59bdcb37859f56eaea8d401da2d09fa6f4edaba53d9c",
+  "tests/test_assistance.py": "a9544634a91634f9290a771b4e5d6b74df5a2d4b0f4352a38dd18715cbdc68d5",
+  "tests/test_campaign.py": "a61d3c812f6f8d3520d05ef604914a1b6b656da4aad2e0f21a07c80ae51520d1",
+  "tests/test_environment.py": "af7497b17e416010641f79e4b4156997ce22b09c5366a7ad92cbf3979aa767b7",
+  "tests/test_game.py": "4870c943f2ba9de93ed54fd67899ff9c89acf1c5182635c329d469fb7e01c63f",
+  "tests/test_gate_preview.py": "de8c7628295cd942707a3a1525a7c08789a839cad3547c7423a159560563540f",
+  "tests/test_interface.py": "fc0a4043a57fe17734cb34ea0db5a8c3ea14d6134e411a7df2ce10eb5bbaa8e7",
+  "tests/test_scenarios.py": "46fdd4712c6fb495e8e6d3bbc77c74df1e6cd82122b691a9f86878142fe854cc",
+  "tests/test_visualization.py": "71a6ea38b5462e7a8ae8990c74932cf4f38cf70b6b3bc035c47aefbcbd657710"
+}

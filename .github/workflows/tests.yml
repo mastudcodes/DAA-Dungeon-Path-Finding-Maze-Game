@@ -1,0 +1,14 @@
+name: Core algorithms and game rules
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  core-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run core and campaign-data tests
+        run: python -m unittest tests.test_algorithms tests.test_game tests.test_gate_preview tests.test_scenarios tests.test_assistance.AdviceTests tests.test_campaign.LevelDataTests -v

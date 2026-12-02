@@ -2,7 +2,7 @@
 
 **Graph-Based Pathfinding and Dynamic Programming for Reward-Constrained Dungeon Navigation**
 
-A playable Python/Tkinter pixel-art dungeon adventure for a Computer Engineering DAA project. Explore three dungeons, collect treasure, pay for one-way travel, and reach each exit within its budget. Compare the cheapest path with the cheapest path that also meets the treasure requirement.
+A playable Python/Tkinter pixel-art dungeon adventure for a Computer Engineering DAA project. Explore six dungeons, collect treasure, pay for one-way travel, and reach each exit within its budget. Compare the cheapest path with the cheapest path that also meets the treasure requirement.
 
 ![Dungeon Navigator gameplay](submission/screenshots/02-dungeon.jpg)
 
@@ -28,17 +28,17 @@ Close the Tkinter test window before launching the game. If `py` is unavailable 
 
 Choose **Start Adventure**. The HUD shows your room, collected and required treasure, travel resources, explored rooms, and quest status. Pick an available outgoing doorway or room. Each accepted move costs the passage weight and collects that room's treasure once.
 
-- Click a destination room, or press its digit (`0`–`9`). Arrows/WASD select a room in that direction.
+- Click a destination room, or press its digit (`0`–`9`). Keys **J, K, L, M** select rooms **10, 11, 12, 13** respectively. Arrows/WASD select a room in that direction.
 - Press **P/Escape** to pause, **R** to restart the current level, and **F1** to open Aid or stop Auto-Solve.
 - In Aid, **1** previews Dijkstra, **2** previews DP, **3** starts DP Auto-Solve, **4** clears the preview, and **5** closes Aid.
-- After winning Levels 1 and 2, select **Next Level** or press **N**. The final level completes the campaign when all three have been cleared.
+- After winning Levels 1 through 5, select **Next Level** or press **N**. The final level completes the campaign when all six have been cleared.
 - Use **Level Select** from the title screen to replay unlocked levels. Unlocks last for the current application session.
 
 Manual play starts without an optimal-route overlay. Corridors and doorway arrows communicate directed connections. Iron grates mark branches that cannot continue under the game rules; their unavailable outgoing passages are hidden. Assistance does not move the hero until Auto-Solve is explicitly selected. The HUD labels algorithm-controlled playback, and Stop cancels future steps while allowing an already accepted movement animation to finish.
 
 You win by reaching the exit with enough treasure and within budget. You lose if you enter the exit without enough treasure, have no affordable outgoing passage, or the remaining objective is impossible. Visiting an empty room alone is not a failure. A failed early branch can therefore end before the exit.
 
-## Three-level campaign
+## Six-level campaign
 
 Each dungeon has a different layout and palette. Rewards and budgets reset between levels.
 
@@ -47,8 +47,13 @@ Each dungeon has a different layout and palette. Rewards and budgets reset betwe
 | 1 | Sunken Keep | 8 | 12 | 35 | 10 | 40 |
 | 2 | Ember Catacombs | 9 | 12 | 42 | 11 | 42 |
 | 3 | Astral Citadel | 10 | 14 | 55 | 14 | 64 |
+| 4 | Saltglass Harbor | 11 | 10 | 24 | 9 | 46 |
+| 5 | Copper Foundry | 11 | 13 | 32 | 12 | 51 |
+| 6 | Winter Observatory | 14 | 16 | 40 | 10 | 44 |
 
-The original specified eight-room graph remains Level 1. Practice a later dungeon directly with `python main.py --level 2` or `python main.py --level 3`. Starting in practice does not count skipped levels as completed.
+Each new dungeon has normal-play routes for victories with spare or exactly zero travel, exits reached short of gold, dead ends, unaffordable passages with zero or positive travel left, and branches where the objective becomes impossible.
+
+The original specified eight-room graph remains Level 1. Practice a later dungeon directly with `python main.py --level 2` through `python main.py --level 6`. Starting in practice does not count skipped levels as completed.
 
 ![Ember Catacombs](submission/screenshots/07-ember-catacombs.jpg)
 
@@ -99,7 +104,7 @@ python -m unittest discover -s tests -v
 python algorithms.py
 ```
 
-The checked release passes **101 tests**. Coverage includes the specified results, validation, unreachable destinations, cycles, zero-cost edges, independent exhaustive comparisons on 80 seeded small DAGs, engine rules, animation lifecycle, assistance, all three level layouts, progression, and Auto-Solve. See the [preserved test log](submission/Test_Results.txt) and [local measurements](submission/Validation.json).
+The original three-level release passed **101 tests**. Coverage includes the specified results, validation, unreachable destinations, cycles, zero-cost edges, independent exhaustive comparisons on 80 seeded small DAGs, engine rules, animation lifecycle, assistance, all three level layouts, progression, and Auto-Solve. See the [preserved test log](submission/Test_Results.txt) and [local measurements](submission/Validation.json).
 
 GitHub Actions runs the core and campaign-data subset. GUI integration tests need a desktop and are included in the local full suite.
 
@@ -130,7 +135,7 @@ main.py             CLI and GUI entry point
 dungeon_data.py     Immutable graph, validation and default level
 algorithms.py       Dijkstra, Kahn, exact-cost reward DP, reconstruction
 game.py             Player snapshots, moves, outcomes and terminal play
-levels.py           Three campaign graphs, layouts and themes
+levels.py           Six campaign graphs, layouts and themes
 scenarios.py        Normal and diagnostic configurations
 assistance.py       Read-only route comparison from current progress
 visualization.py    Procedural pixel art, map, animation and playback
@@ -168,4 +173,4 @@ Repository commits group the delivered implementation by these areas. They were 
 
 ## Limits and future work
 
-The renderer supports the three authored layouts. Movement animates between rooms rather than allowing free tile walking. Campaign progress is session-only. Sound effects and a standalone executable are not included. Future work could add saved progress, a level editor, sparse DP states, accessibility settings and packaged distribution. Cyclic reward navigation needs a different state formulation and correctness argument.
+The renderer supports the six authored layouts. Movement animates between rooms rather than allowing free tile walking. Campaign progress is session-only. Sound effects and a standalone executable are not included. Future work could add saved progress, a level editor, sparse DP states, accessibility settings and packaged distribution. Cyclic reward navigation needs a different state formulation and correctness argument.

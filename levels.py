@@ -1,4 +1,4 @@
-"""Three authored DAG adventures and their physical corridor layouts."""
+"""Six authored DAG adventures and their physical corridor layouts."""
 from dataclasses import dataclass
 
 from dungeon_data import DungeonGraph, DungeonLevel, default_level
@@ -73,6 +73,44 @@ ASTRAL_SIGNS={(0,1):(95,275),(0,2):(200,375),(0,3):(95,475),
     (4,7):(635,170),(5,6):(515,480),(5,7):(640,300),
     (6,8):(650,550),(7,8):(755,385),(7,9):(900,230),(8,9):(900,525)}
 
+def grid_adventure(number, title, difficulty, description, theme, budget, target, chambers, edges):
+    """Build straight corridors and centered cost plaques from authored grid positions."""
+    rooms = {
+        room: (120 + column * 220, 170 + row * 205, name)
+        for room, (column, row, name, _) in enumerate(chambers)
+    }
+    paths = {(u, v): (rooms[u][:2], rooms[v][:2]) for u, v, _ in edges}
+    signs = {edge: ((x1 + x2) // 2, (y1 + y2) // 2)
+             for edge, ((x1, y1), (x2, y2)) in paths.items()}
+    graph = DungeonGraph(tuple(reward for _, _, _, reward in chambers), edges)
+    level = DungeonLevel(graph, 0, len(rooms) - 1, budget, target)
+    return Adventure(number, title, difficulty, description, level, rooms, paths, signs, theme)
+
+
+def staggered_layout(adventure, offsets, *, column_gap, row_gap):
+    """Offset rooms and bend corridors while keeping each doorway on its original wall."""
+    rooms = {
+        room: (x + dx + column_gap * ((x - 120) // 220),
+               y + dy + row_gap * ((y - 170) // 205 - 1), name)
+        for (room, (x, y, name)), (dx, dy) in zip(adventure.rooms.items(), offsets)
+    }
+    paths, signs = {}, {}
+    for edge, ((old_x, _), (old_end_x, _)) in adventure.paths.items():
+        start, end = (rooms[room][:2] for room in edge)
+        x, y = start
+        end_x, end_y = end
+        if old_x != old_end_x:
+            bend = (x + end_x) // 2
+            paths[edge] = (start, (bend, y), (bend, end_y), end) if y != end_y else (start, end)
+            signs[edge] = (bend, y)
+        else:
+            bend = (y + end_y) // 2
+            paths[edge] = (start, (x, bend), (end_x, bend), end) if x != end_x else (start, end)
+            signs[edge] = (x, bend)
+    return Adventure(adventure.number, adventure.title, adventure.difficulty,
+                     adventure.description, adventure.level, rooms, paths, signs, adventure.theme)
+
+
 ADVENTURES=(
     Adventure(1,"The Sunken Keep","APPRENTICE","Learn the price of a passage and find the lost vault.",
               default_level(),KEEP_ROOMS,KEEP_PATHS,KEEP_SIGNS,"keep"),
@@ -85,7 +123,37 @@ ADVENTURES=(
         DungeonLevel(DungeonGraph((0,4,12,16,6,18,24,8,10,0),
             ((0,1,2),(0,2,3),(0,3,3),(1,4,2),(2,5,2),(3,6,3),(4,5,1),
              (4,7,3),(5,6,2),(5,7,9),(6,8,3),(7,8,1),(7,9,3),(8,9,4))),0,9,14,55),
-        ASTRAL_ROOMS,ASTRAL_PATHS,ASTRAL_SIGNS,"astral"))
+        ASTRAL_ROOMS,ASTRAL_PATHS,ASTRAL_SIGNS,"astral"),
+    staggered_layout(grid_adventure(4, "Saltglass Harbor", "PILOT", "Circle the dry docks to pay the harbor toll.",
+        "harbor", 10, 24, (
+            (0,1,"TIDE GATE",0), (1,1,"DRY DOCK",8), (1,0,"PEARL MILL",12),
+            (2,1,"ROPE WALK",4), (2,0,"SALT CRANE",6), (1,2,"BALLAST HOLD",18),
+            (2,2,"BILGE PUMP",2), (0,2,"SUNKEN PIER",4), (3,1,"SHIPYARD",8),
+            (3,0,"SAIL LOFT",1), (0,0,"HARBOR RIFT",0)),
+        ((0,10,1),(0,1,2),(0,7,1),(1,2,2),(2,10,2),(1,3,3),(3,4,2),
+         (4,2,1),(1,5,8),(5,6,1),(6,3,1),(3,8,4),(8,9,2),(4,9,1),(7,5,1))),
+        ((-11,14),(5,-25),(24,16),(-9,20),(11,-8),(29,4),
+         (15,20),(-3,-11),(33,-27),(7,5),(-16,-8)), column_gap=68, row_gap=18),
+    staggered_layout(grid_adventure(5, "Copper Foundry", "SMELTER", "Carry copper through the furnace or turn at the press.",
+        "copper", 13, 32, (
+            (0,2,"ORE LIFT",0),(1,2,"FEED BELT",4),(0,1,"COPPER SEAM",17),
+            (1,1,"DIE PRESS",10),(2,1,"FURNACE",16),(2,0,"CASTING BAY",8),
+            (2,2,"SLAG VAT",30),(3,1,"COOLING BED",5),(3,0,"AIR SHAFT",1),
+            (0,0,"BLIND DRIFT",3),(1,0,"FOUNDRY RIFT",0)),
+        ((0,1,2),(0,2,2),(2,9,1),(2,3,2),(1,3,3),(3,10,2),(3,4,3),
+         (4,5,3),(5,10,2),(1,6,11),(6,4,3),(4,7,4),(7,8,2),(8,5,3))),
+        ((-10,26),(17,-16),(1,-24),(-13,15),(23,-8),(10,28),
+         (35,14),(43,24),(18,-8),(-15,7),(25,-9)), column_gap=68, row_gap=18),
+    grid_adventure(6, "Winter Observatory", "ASTRONOMER", "Climb the ice terraces and choose where to cross the ridge.",
+        "frost", 16, 40, (
+            (0,0,"SNOW GATE",0),(1,0,"LENS HALL",8),(2,0,"ICE MIRROR",8),
+            (3,0,"STAR CHART",14),(4,0,"EAST DOME",14),(0,1,"FROZEN WELL",2),
+            (1,1,"MERIDIAN",6),(2,1,"MOON VAULT",22),(3,1,"SPECTROGRAPH",6),
+            (4,2,"ZENITH LIFT",8),(1,2,"CREVASSE",1),(2,2,"ICE STORE",24),
+            (3,2,"SOUTH DOME",2),(4,1,"POLAR RIFT",0)),
+        ((0,1,2),(0,5,1),(5,6,2),(1,2,2),(1,6,2),(2,3,2),(2,7,2),
+         (3,4,2),(4,13,2),(3,8,3),(6,10,1),(6,7,2),(7,8,2),(7,11,10),
+         (11,12,3),(8,13,2),(8,12,5),(9,13,2),(12,9,1))))
 
 
 def adventure_for_level(level):
@@ -99,5 +167,5 @@ def adventure_for_level(level):
 
 def get_adventure(number):
     if type(number) is not int or not 1<=number<=len(ADVENTURES):
-        raise ValueError("Level must be 1, 2 or 3.")
+        raise ValueError(f"Level must be between 1 and {len(ADVENTURES)}.")
     return ADVENTURES[number-1]

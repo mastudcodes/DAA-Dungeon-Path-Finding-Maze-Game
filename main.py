@@ -3,6 +3,7 @@
 import argparse
 import sys
 
+from levels import ADVENTURES
 from interface import launch_game_window
 
 
@@ -13,7 +14,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="Play the Stage 3 mechanics in the terminal")
     parser.add_argument("--scenario", choices=("normal", "treasure", "budget"), default="normal",
                         help="Select a labelled failure demonstration (default: normal rules)")
-    parser.add_argument("--level",type=int,choices=(1,2,3),default=1,
+    parser.add_argument("--level",type=int,choices=range(1,len(ADVENTURES)+1),default=1,
                         help="Start at a particular campaign level for practice")
     args = parser.parse_args(argv)
     from scenarios import build_scenario

@@ -96,7 +96,8 @@ class MenuScreen(tk.Canvas):
             for y in range(105,670,28):
                 for x in range(side+5,side+105,35):
                     self.rect(x,y,min(x+31,side+106),y+23,"#20283a","#282e43")
-        self.rect(224,72,896,710,"#101726","#34334e",2)
+        margin = 30 if self.page == "levels" else 224
+        self.rect(margin,72,1120-margin,710,"#101726","#34334e",2)
         if self.page == "menu":
             self._title()
         elif self.page == "instructions":
@@ -105,11 +106,11 @@ class MenuScreen(tk.Canvas):
             self._levels()
         else:
             self._guide()
-        self.text(560,737,"DUNGEON NAVIGATOR  /  THREE RIFTS CAMPAIGN","#6d7794",11)
+        self.text(560,737,"DUNGEON NAVIGATOR  /  SIX RIFTS CAMPAIGN","#6d7794",11)
         self._draw_flames()
 
     def _title(self):
-        self.text(560,116,"THE THREE RIFTS CAMPAIGN","#8d85af",12)
+        self.text(560,116,"THE SIX RIFTS CAMPAIGN","#8d85af",12)
         self.text(564,187,"DUNGEON","#352f4f",57)
         self.text(560,183,"DUNGEON","#edcc80",57)
         self.text(563,239,"NAVIGATOR","#352f4f",47)
@@ -128,17 +129,18 @@ class MenuScreen(tk.Canvas):
         self.text(560,690,"UP / DOWN TO SELECT   |   ENTER TO OPEN","#707d98",10)
 
     def _levels(self):
-        self.text(560,121,"THE THREE RIFTS","#e5cb90",30)
+        self.text(560,121,"THE SIX RIFTS","#e5cb90",30)
         self.text(560,160,"Clear each rift to unlock the next. Progress lasts for this session.","#aab7d0",12)
         for index,adventure in enumerate(ADVENTURES):
-            y=205+index*139
+            x=45+535*(index%2)
+            y=205+135*(index//2)
             unlocked=self.app.campaign_mode and index<=self.app.unlocked
             state="CLEARED" if index in self.app.completed else "UNLOCKED" if unlocked else "LOCKED"
-            self.button(270,y,850,y+44,f"{adventure.number}  {adventure.title.upper()}  /  {state}",
+            self.button(x,y,x+495,y+44,f"{adventure.number}  {adventure.title.upper()}  /  {state}",
                         lambda i=index:self.app.select_level(i))
-            self.text(280,y+62,f"{adventure.difficulty} / {len(adventure.rooms)} ROOMS / {adventure.level.minimum_treasure} GOLD / {adventure.level.budget} TRAVEL",
+            self.text(x+8,y+62,f"{adventure.difficulty} / {len(adventure.rooms)} ROOMS / {adventure.level.minimum_treasure} GOLD / {adventure.level.budget} TRAVEL",
                       "#b9c3d7",11,"w")
-            self.text(280,y+89,adventure.description,"#969fb7",11,"w",width=570)
+            self.text(x+8,y+89,adventure.description,"#969fb7",11,"w",width=475)
         self.button(440,650,680,694,"BACK",self.app.show_menu)
         if not self.app.campaign_mode:
             self.text(560,623,"DIAGNOSTIC MODE - CAMPAIGN PROGRESSION DISABLED","#d3b98d",11)
@@ -154,7 +156,7 @@ class MenuScreen(tk.Canvas):
         self.text(560,121,"HOW TO PLAY","#e5cb90",30)
         self._blocks((
             ("YOUR QUEST",f"Enter the rift in Room {self.app.engine.level.destination} with at least {self.app.engine.level.minimum_treasure} treasure, spending no more than {self.app.engine.level.budget} travel. Passage plaques show costs; arrows show direction."),
-            ("MOVE AND COLLECT","Click a connected room or press its number (0-9). Arrows/WASD select by direction. Separate doors lead to separate branches; iron grates mark sealed exits. Chests award treasure once."),
+            ("MOVE AND COLLECT","Click a connected room or press 0-9 for rooms 0-9 or J-M for rooms 10-13. Arrows/WASD select by direction. Separate doors lead to separate branches; iron grates mark sealed exits. Chests award treasure once."),
             ("PAUSE AND ASSISTANCE","P/Escape pauses; R restarts. AID/F1 compares routes without moving you. Choose a preview or DP Auto-Solve explicitly. STOP/F1 ends playback after its current passage. Help is available from Pause."),
             ("CLEAR THE CAMPAIGN","Meet the treasure target and reach the exit within budget. Victory unlocks Next Level (N). Level Select replays unlocked maps. Failure offers Restart. Each level starts with fresh treasure and travel.")),y=185)
         self.button(440,650,680,694,"BACK",self.app.return_from_info)
@@ -206,7 +208,7 @@ class MenuScreen(tk.Canvas):
     def _draw_flames(self):
         self.delete("embers")
         frame=int(perf_counter()*7)%3
-        for x in (135,985):
+        for x in ((22,1098) if self.page=="levels" else (135,985)):
             for y in (244,500):
                 self.rect(x-12,y-15,x+12,y+23,"#483632","#6b4b3a",tag="embers")
                 self.rect(x-4,y,x+4,y+21,"#7c5b42",tag="embers")

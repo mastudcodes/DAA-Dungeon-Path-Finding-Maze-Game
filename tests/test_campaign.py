@@ -13,18 +13,18 @@ from scenarios import build_scenario
 
 
 class LevelDataTests(unittest.TestCase):
-    def test_three_distinct_levels_preserve_original(self):
-        self.assertEqual(len(ADVENTURES),3)
+    def test_six_distinct_levels_preserve_original(self):
+        self.assertEqual(len(ADVENTURES),6)
         self.assertEqual(ADVENTURES[0].level,default_level())
-        self.assertEqual([len(a.rooms) for a in ADVENTURES],[8,9,10])
-        self.assertEqual(len({a.theme for a in ADVENTURES}),3)
-        self.assertEqual(len({tuple(a.level.graph.edges) for a in ADVENTURES}),3)
+        self.assertEqual([len(a.rooms) for a in ADVENTURES],[8,9,10,11,11,14])
+        self.assertEqual(len({a.theme for a in ADVENTURES}),6)
+        self.assertEqual(len({tuple(a.level.graph.edges) for a in ADVENTURES}),6)
         for a in ADVENTURES:
             self.assertEqual(adventure_for_level(a.level),a)
             self.assertEqual(set(topological_sort(a.level.graph)),set(a.rooms))
 
     def test_expected_routes_and_playable_victories(self):
-        for a,expected in zip(ADVENTURES,((10,40,2),(11,42,1),(14,64,0))):
+        for a,expected in zip(ADVENTURES,((10,40,2),(11,42,1),(14,64,0),(9,46,1),(12,51,1),(10,44,6))):
             with self.subTest(level=a.number):
                 engine=GameEngine(a.level)
                 short,dp=compare_routes(engine)
@@ -35,6 +35,34 @@ class LevelDataTests(unittest.TestCase):
                     self.assertTrue(engine.move(room).accepted)
                 self.assertEqual(engine.state.status,GameStatus.VICTORY)
                 self.assertEqual(engine.state.treasure,expected[1])
+
+    def test_new_levels_have_every_normal_play_outcome(self):
+        # Columns are spare-budget win, exact win, short on gold, zero travel,
+        # positive but insufficient travel, dead end, and early infeasibility.
+        routes = {
+            4: ((7,5,6,3,4,2,10),(1,3,4,2,10),(10,),(1,5),(1,3,8),(1,3,4,9),(1,2)),
+            5: ((2,3,4,5,10),(1,3,4,5,10),(1,3,10),(1,6),(1,3,4,7),(2,9),(2,3,4,7)),
+            6: ((1,2,7,8,13),(1,2,7,8,12,9,13),(5,6,7,8,13),(1,2,7,11),
+                (5,6,7,11),(1,6,10),(1,2,3,8)),
+        }
+        expected = (
+            (GameStatus.VICTORY, "enough treasure", False),
+            (GameStatus.VICTORY, "enough treasure", True),
+            (GameStatus.DEFEAT, "without sufficient treasure", False),
+            (GameStatus.DEFEAT, "No outgoing passage can be afforded", True),
+            (GameStatus.DEFEAT, "No outgoing passage can be afforded", False),
+            (GameStatus.DEFEAT, "dead end", False),
+            (GameStatus.DEFEAT, "No route can now reach", False),
+        )
+        for number, cases in routes.items():
+            for route, (status, reason, exhausted) in zip(cases, expected):
+                with self.subTest(level=number, route=route):
+                    engine, _, _ = build_scenario("normal", number)
+                    for room in route:
+                        self.assertTrue(engine.move(room).accepted)
+                    self.assertEqual(engine.state.status, status)
+                    self.assertIn(reason, engine.state.reason)
+                    self.assertEqual(engine.state.remaining_budget == 0, exhausted)
 
     def test_astral_citadel_can_exhaust_travel_before_exit(self):
         engine, _, _ = build_scenario("normal", 3)
@@ -94,7 +122,7 @@ class LevelDataTests(unittest.TestCase):
                 diagnostic, label, _ = build_scenario(name, number)
                 self.assertIn("TEST", label)
                 self.assertEqual(adventure_for_level(diagnostic.level),ADVENTURES[number-1])
-        for bad in (0,4,True,"2"):
+        for bad in (0,7,True,"2"):
             with self.assertRaises(ValueError):get_adventure(bad)
 
 
@@ -136,11 +164,11 @@ class CampaignUITests(unittest.TestCase):
         self.assertFalse(self.app.select_level(1))
         self.app.start_adventure()
         self.assertFalse(self.app.advance_level())
-        for index in range(3):
+        for index in range(len(ADVENTURES)):
             self.assertEqual(self.app.current_index,index)
             self.clear_current()
             self.assertIn(index,self.app.completed)
-            if index<2:
+            if index<len(ADVENTURES)-1:
                 old=self.app.view
                 self.assertTrue(self.app.advance_level())
                 self.assertTrue(old._closed)
@@ -153,7 +181,7 @@ class CampaignUITests(unittest.TestCase):
                         if self.app.view.type(i)=="text"]
                 self.assertIn("CAMPAIGN COMPLETE",labels)
                 self.assertFalse(self.app.advance_level())
-        self.assertEqual(self.app.completed,{0,1,2})
+        self.assertEqual(self.app.completed,set(range(len(ADVENTURES))))
         self.app.show_menu()
         self.app.show_levels()
         self.assertTrue(self.app.select_level(0))
@@ -176,7 +204,7 @@ class CampaignUITests(unittest.TestCase):
 
     def test_every_level_auto_solve_and_dynamic_exit(self):
         self.app.start_adventure()
-        for index in range(3):
+        for index in range(len(ADVENTURES)):
             view=self.app.view
             view.open_assistance()
             view.start_auto()
@@ -188,8 +216,8 @@ class CampaignUITests(unittest.TestCase):
                 if view.outcome_visible and not view.auto_running:break
             self.assertEqual(view.engine.state.status,GameStatus.VICTORY)
             self.assertEqual(view.engine.state.current_room,ADVENTURES[index].level.destination)
-            self.assertEqual(len(view.rooms),8+index)
-            if index<2:self.assertTrue(self.app.advance_level())
+            self.assertEqual(len(view.rooms),ADVENTURES[index].level.graph.room_count)
+            if index<len(ADVENTURES)-1:self.assertTrue(self.app.advance_level())
 
     def test_failure_does_not_unlock_next_level(self):
         self.app.start_adventure()

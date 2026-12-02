@@ -42,8 +42,8 @@ class DungeonView(tk.Canvas):
         self.on_victory,self.on_next=on_victory,on_next
         self._victory_notified=False
         self.campaign_complete=False
-        self.floor_color={"keep":"#263143","ember":"#3a2c32","astral":"#2c2e4b"}[self.theme]
-        self.wall_color={"keep":"#3a3d51","ember":"#665052","astral":"#555379"}[self.theme]
+        self.floor_color={"harbor":"#224744","copper":"#4d3229","frost":"#28445c","keep":"#263143","ember":"#3a2c32","astral":"#2c2e4b"}[self.theme]
+        self.wall_color={"harbor":"#50716a","copper":"#896451","frost":"#66859b","keep":"#3a3d51","ember":"#665052","astral":"#555379"}[self.theme]
         self.scale, self.ox, self.oy = 1.0, 0.0, 0.0
         self.layer = "world"
         self.motion = None
@@ -205,6 +205,8 @@ class DungeonView(tk.Canvas):
             self.restart()
         elif self.outcome_visible:
             return "break"
+        elif key in ("j", "k", "l", "m") and 10 + ord(key) - ord("j") in self.rooms:
+            self.request_move(10 + ord(key) - ord("j"))
         elif key.isdigit() and len(key) == 1:
             self.request_move(int(key))
         elif key in ("up", "down", "left", "right", "w", "a", "s", "d"):
@@ -424,13 +426,13 @@ class DungeonView(tk.Canvas):
         self._resize_id = None
         self.delete("all")
         self.layer = "world"
-        self.rect(0, 0, WIDTH, HEIGHT, {"keep":"#090d18","ember":"#160f18","astral":"#0c1028"}[self.theme])
+        self.rect(0, 0, WIDTH, HEIGHT, {"harbor":"#0b1919","copper":"#191210","frost":"#0b1724","keep":"#090d18","ember":"#160f18","astral":"#0c1028"}[self.theme])
         rng = random.Random(82)
         for _ in range(280):
             x, y = rng.randrange(15, 1105), rng.randrange(93, 675)
             self.rect(x, y, x+2, y+2, rng.choice(("#121827", "#171b30", "#101523")))
         self.text(26, 25, "DUNGEON NAVIGATOR", "#e8c77b", 23, "w")
-        self.text(760, 25, self.scenario_label or f"{self.adventure.number}/3 {self.adventure.title.upper()}", "#a99abb", 11, "e")
+        self.text(760, 25, self.scenario_label or f"{self.adventure.number}/{len(ADVENTURES)} {self.adventure.title.upper()}", "#a99abb", 11, "e")
         self.rect(790,10,936,40,"#22283a","#5d5875")
         self.text(863,25,"STOP / F1" if self.auto_running else "AID / F1","#ddc996",12)
         self.rect(950,10,1094,40,"#22283a","#5d5875")
@@ -439,10 +441,16 @@ class DungeonView(tk.Canvas):
         if state != self._gate_state:
             if state.status == GameStatus.DEFEAT:
                 self.sealed_rooms.add(state.current_room)
+            elif state.status == GameStatus.PLAYING:
+                # A different approach may reach this room with enough gold and travel.
+                self.sealed_rooms.discard(state.current_room)
             for room,_ in self.engine.available_passages(affordable_only=True):
                 accepted, arrival = self.engine.preview_move(room)
-                if accepted.accepted and arrival.status == GameStatus.DEFEAT:
-                    self.sealed_rooms.add(room)
+                if accepted.accepted:
+                    if arrival.status == GameStatus.DEFEAT:
+                        self.sealed_rooms.add(room)
+                    else:
+                        self.sealed_rooms.discard(room)
             if self.adventure.number == 3:
                 # Keep both North Sentinel passages visible even when travel runs out.
                 self.sealed_rooms.discard(7)
@@ -547,7 +555,7 @@ class DungeonView(tk.Canvas):
         self.text(560,197,self.scenario_label or ("DP AUTO-SOLVE" if self.control_mode=="DP AUTO-SOLVE"
                   else "THE SUNKEN KEEP"), "#9b9ab8",12)
         self.text(560,242,"CAMPAIGN COMPLETE" if won and self.campaign_complete else "VICTORY" if won else "LEVEL FAILED",accent,30 if self.campaign_complete else 36)
-        self.text(560,278,"ALL THREE RIFTS RESTORED" if won and self.campaign_complete else "LEVEL CLEARED" if won else "YOUR ADVENTURE HAS ENDED", "#e3cc94",12)
+        self.text(560,278,"ALL SIX RIFTS RESTORED" if won and self.campaign_complete else "LEVEL CLEARED" if won else "YOUR ADVENTURE HAS ENDED", "#e3cc94",12)
         self.text(560,319,state.reason,"#d1d6e7",14,
                   width=480*self.scale,justify="center")
         self.line(((310,352),(810,352)),"#3b4259")
@@ -599,7 +607,10 @@ class DungeonView(tk.Canvas):
         rng = random.Random(room+200)
         for ty in range(-42, 46, 15):
             for tx in range(-66, 65, 19):
-                palette={"keep":("#283344","#2c3546","#252e3f"),
+                palette={"harbor":("#294743","#31514a","#25403d"),
+                         "copper":("#49372c","#563f31","#453329"),
+                         "frost":("#354d60","#304657","#395369"),
+                         "keep":("#283344","#2c3546","#252e3f"),
                          "ember":("#473339","#3a2c32","#423039"),
                          "astral":("#363654","#30354f","#3d3a5b")}[self.theme]
                 if not visited:
@@ -706,7 +717,8 @@ class DungeonView(tk.Canvas):
             self.text(1080,701,"R / RESTART","#e4c477",12,"e")
         else:
             self.text(40,704,self.message,"#c9cedf",12,"w")
-            self.text(40,724,f"CLICK A CONNECTED ROOM / 0-{len(self.rooms)-1} SELECT ROOM / WASD OR ARROWS / R RESTART",
+            high_keys = " / J-M FOR 10-13" if len(self.rooms) > 10 else ""
+            self.text(40,724,f"CLICK A CONNECTED ROOM / DIGITS 0-9{high_keys} / WASD OR ARROWS / R RESTART",
                       "#939fb8",11,"w")
         self.text(26,752,"ARROWS ARE ONE-WAY. PLAQUES SHOW COST. IRON GRATES MEAN SEALED EXITS.","#858ca6",10,"w")
         self.text(1094,752,self.adventure.difficulty,"#8b7fa4",10,"e")
@@ -727,7 +739,7 @@ class DungeonView(tk.Canvas):
         px,py,_ = self.rooms[self.engine.level.destination]
         self.rect(px-23,py-31,px+23,py+29,"#17172f","#40385f",3)
         self.rect(px-18,py-35,px+18,py+33,"#272341","#7163a6",3)
-        portal_color={"keep":"#958acb","ember":"#eaa177","astral":"#78d7e3"}[self.theme]
+        portal_color={"harbor":"#76ddba","copper":"#ffc182","frost":"#abddff","keep":"#958acb","ember":"#eaa177","astral":"#78d7e3"}[self.theme]
         self.rect(px-13,py-28,px+13,py+26,"#39335d",portal_color,2)
         self.rect(px-7,py-21,px+7,py+19,"#191d36")
         for i in range(7):

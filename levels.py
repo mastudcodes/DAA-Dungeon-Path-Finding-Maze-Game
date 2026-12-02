@@ -84,7 +84,7 @@ ADVENTURES=(
     Adventure(3,"Astral Citadel","PATHFINDER","Chain the prism vault and stellar cache before the final rift.",
         DungeonLevel(DungeonGraph((0,4,12,16,6,18,24,8,10,0),
             ((0,1,2),(0,2,3),(0,3,3),(1,4,2),(2,5,2),(3,6,3),(4,5,1),
-             (4,7,3),(5,6,2),(5,7,3),(6,8,3),(7,8,1),(7,9,3),(8,9,4))),0,9,14,55),
+             (4,7,3),(5,6,2),(5,7,9),(6,8,3),(7,8,1),(7,9,3),(8,9,4))),0,9,14,55),
         ASTRAL_ROOMS,ASTRAL_PATHS,ASTRAL_SIGNS,"astral"))
 
 

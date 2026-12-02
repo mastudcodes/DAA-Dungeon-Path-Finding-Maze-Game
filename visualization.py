@@ -443,6 +443,9 @@ class DungeonView(tk.Canvas):
                 accepted, arrival = self.engine.preview_move(room)
                 if accepted.accepted and arrival.status == GameStatus.DEFEAT:
                     self.sealed_rooms.add(room)
+            if self.adventure.number == 3:
+                # Keep both North Sentinel passages visible even when travel runs out.
+                self.sealed_rooms.discard(7)
             self._gate_state = state
         self.text(26, 59, f"ROOM {state.current_room:02}   |   GOLD {state.treasure:02}/{self.engine.level.minimum_treasure}",
                   "#e4d3a7", 14, "w")
@@ -472,9 +475,18 @@ class DungeonView(tk.Canvas):
             self._door(destination,path[-2])
             sx, sy = self.signposts[(source,destination)]
             self.rect(sx-21, sy-12, sx+21, sy+12, "#101521", color,2)
-            self.text(sx, sy, str(cost),"#d8c2a0",14)
+            self.text(sx+9, sy, str(cost),"#d8c2a0",14)
+            # Give direction its own space on the plaque, even on short corridors.
+            for (x1,y1),(x2,y2) in zip(path,path[1:]):
+                if min(x1,x2)<=sx<=max(x1,x2) and min(y1,y2)<=sy<=max(y1,y2):
+                    length=hypot(x2-x1,y2-y1)
+                    dx,dy=(x2-x1)/length,(y2-y1)/length
+                    cx=sx-9
+                    self.line(((cx-7*dx,sy-7*dy),(cx+7*dx,sy+7*dy)),
+                              "#f2e7ce",2,arrow="last",
+                              arrowshape=(6*self.scale,8*self.scale,4*self.scale))
+                    break
             # Repeat actual arrowheads along exposed corridor segments.
-            path = self.paths[(source,destination)]
             for a,b in zip(path,path[1:]):
                 length=hypot(b[0]-a[0],b[1]-a[1])
                 dx,dy=(b[0]-a[0])/length,(b[1]-a[1])/length

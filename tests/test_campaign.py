@@ -36,6 +36,16 @@ class LevelDataTests(unittest.TestCase):
                 self.assertEqual(engine.state.status,GameStatus.VICTORY)
                 self.assertEqual(engine.state.treasure,expected[1])
 
+    def test_astral_citadel_can_exhaust_travel_before_exit(self):
+        engine, _, _ = build_scenario("normal", 3)
+        for room in (2, 5, 7):
+            self.assertEqual(engine.state.status, GameStatus.PLAYING)
+            self.assertTrue(engine.move(room).accepted)
+        self.assertEqual(engine.state.travel_cost, 14)
+        self.assertEqual(engine.state.remaining_budget, 0)
+        self.assertEqual(engine.state.status, GameStatus.DEFEAT)
+        self.assertIn("No outgoing passage can be afforded", engine.state.reason)
+
     def test_all_route_costs_match_exhaustive_enumeration(self):
         for a in ADVENTURES:
             g=a.level.graph

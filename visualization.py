@@ -10,11 +10,12 @@ from time import perf_counter
 import tkinter as tk
 
 from game import GameEngine, GameStatus
-from assistance import compare_routes
+from assistance import compare_routes, explore_routes
 from levels import ADVENTURES, adventure_for_level
 
 
 WIDTH, HEIGHT = 1120, 760
+ROUTES_PER_PAGE = 4
 # Backwards-compatible references for the original academic map.
 ROOMS, PATHS, SIGNPOSTS = ADVENTURES[0].rooms, ADVENTURES[0].paths, ADVENTURES[0].signposts
 
@@ -50,6 +51,8 @@ class DungeonView(tk.Canvas):
         self.assistance_open = False
         self.advice = None
         self.comparison = None
+        self.explorer = ()
+        self.explorer_page = 0
         self.auto_running = False
         self.auto_queue = []
         self.control_mode = "MANUAL"
@@ -118,6 +121,20 @@ class DungeonView(tk.Canvas):
         self.focus_set()
         x, y = self.to_world(event.x, event.y)
         if self.assistance_open:
+            if self.explorer:
+                if 194 <= x <= 926 and 235 <= y < 555:
+                    self.select_explored_route(int((y-235)//80))
+                elif 560 <= y <= 608:
+                    if 194 <= x <= 354:
+                        self.change_explorer_page(-1)
+                    elif 766 <= x <= 926:
+                        self.change_explorer_page(1)
+                    elif 470 <= x <= 650:
+                        self.close_explorer()
+                return
+            if 390 <= x <= 730 and 611 <= y <= 650:
+                self.open_explorer()
+                return
             if 194 <= x <= 926 and 557 <= y <= 602:
                 for index, (_, action) in enumerate(self.aid_actions()):
                     if 194+index*148 <= x <= 334+index*148:
@@ -152,7 +169,12 @@ class DungeonView(tk.Canvas):
     def _hover(self, event):
         x,y = self.to_world(event.x,event.y)
         if self.assistance_open:
-            self.configure(cursor="hand2" if 194<=x<=926 and 557<=y<=602 else "")
+            if self.explorer:
+                over = 194 <= x <= 926 and 235 <= y <= 608
+            else:
+                over = (194 <= x <= 926 and 557 <= y <= 602 or
+                        390 <= x <= 730 and 611 <= y <= 650)
+            self.configure(cursor="hand2" if over else "")
             return
         if self.paused:
             over = any(390 <= x <= 730 and 340+i*51 <= y <= 381+i*51
@@ -173,9 +195,17 @@ class DungeonView(tk.Canvas):
     def _key(self, event):
         key = event.keysym.lower()
         if self.assistance_open:
+            if self.explorer:
+                if key == "escape":
+                    self.close_explorer()
+                elif key in ("left", "right"):
+                    self.change_explorer_page(-1 if key == "left" else 1)
+                elif key in ("1", "2", "3", "4"):
+                    self.select_explored_route(int(key)-1)
+                return "break"
             actions={"escape":self.close_assistance,"1":lambda:self.select_advice(0),
                      "2":lambda:self.select_advice(1),"3":self.start_auto,
-                     "4":self.clear_advice,"5":self.close_assistance}
+                     "4":self.clear_advice,"5":self.close_assistance,"6":self.open_explorer}
             if actions.get(key):
                 actions[key]()
             return "break"
@@ -251,6 +281,8 @@ class DungeonView(tk.Canvas):
         self.assistance_open = False
         self.advice = None
         self.comparison = None
+        self.explorer = ()
+        self.explorer_page = 0
         self.auto_running = False
         self.auto_queue.clear()
         self.control_mode = "MANUAL"
@@ -285,7 +317,60 @@ class DungeonView(tk.Canvas):
 
     def close_assistance(self):
         self.assistance_open=False
+        self.explorer=()
         self.resume()
+
+    def open_explorer(self):
+        if not self.assistance_open:
+            return
+        self.explorer = explore_routes(self.engine)
+        self.explorer_page = 0
+        self.redraw()
+
+    def close_explorer(self):
+        self.explorer = ()
+        self.redraw()
+
+    def change_explorer_page(self, step):
+        page = self.explorer_page + step
+        if 0 <= page * ROUTES_PER_PAGE < len(self.explorer):
+            self.explorer_page = page
+            self.redraw()
+
+    def select_explored_route(self, slot):
+        index = self.explorer_page * ROUTES_PER_PAGE + slot
+        if index >= len(self.explorer):
+            return
+        self.advice = self.explorer[index]
+        self.message = "DFS preview | " + self.advice.explanation
+        self.close_assistance()
+
+    def _draw_explorer(self):
+        start = self.explorer_page * ROUTES_PER_PAGE
+        wins = sum(advice.feasible for advice in self.explorer)
+        self.text(560,177,"DFS ROUTE EXPLORER","#e6c886",27)
+        self.text(560,211,f"FROM ROOM {self.engine.state.current_room:02}  |  "
+                  f"{wins} WINS  /  {len(self.explorer)-wins} LOSSES","#a6b4cd",13)
+        for slot, advice in enumerate(self.explorer[start:start+ROUTES_PER_PAGE]):
+            y = 235 + slot*80
+            color = "#8fd3b2" if advice.feasible else "#dfa0a5"
+            result = "WIN" if advice.feasible else "LOSS"
+            path = " > ".join(map(str,advice.route.path))
+            self.rect(194,y,926,y+75,"#1d2940","#47546e")
+            self.text(208,y+15,f"{slot+1}  {result}  |  {path}",color,13,"w")
+            self.text(208,y+36,f"TRAVEL +{advice.route.cost}  |  LEFT {advice.remaining_budget}"
+                      f"  |  GOLD {advice.total_treasure}/{self.engine.level.minimum_treasure}",
+                      "#becae0",11,"w")
+            self.text(208,y+57,advice.explanation,"#becae0",11,"w")
+        pages = (len(self.explorer)+ROUTES_PER_PAGE-1)//ROUTES_PER_PAGE
+        previous = self.explorer_page > 0
+        following = self.explorer_page+1 < pages
+        for x,width,label,enabled in ((194,160,"< PREVIOUS",previous),
+                                      (470,180,"BACK TO AID",True),
+                                      (766,160,"NEXT >",following)):
+            self.rect(x,560,x+width,608,"#2a2c43" if enabled else "#161e30","#7b7299")
+            self.text(x+width/2,584,label,"#ecdbac" if enabled else "#838da4",12)
+        self.text(560,620,f"PAGE {self.explorer_page+1}/{pages}  |  SELECT A ROUTE TO HIGHLIGHT IT","#a6b4cd",11)
 
     def select_advice(self,index):
         if self.comparison is None:
@@ -336,7 +421,11 @@ class DungeonView(tk.Canvas):
         self.layer="aid"
         veil=self.rect(0,0,WIDTH,HEIGHT,"#030610")
         self.itemconfigure(veil,stipple="gray50")
-        self.rect(170,137,950,630,"#111a2b","#b5a0d5",3)
+        self.rect(170,137,950,665,"#111a2b","#b5a0d5",3)
+        if self.explorer:
+            self._draw_explorer()
+            self.layer="world"
+            return
         self.text(560,177,"THE NAVIGATOR'S AID","#e6c886",27)
         self.text(560,212,"Advice from your current room. Your progress is preserved.","#a6b4cd",13)
         for index,advice in enumerate(self.comparison or ()):
@@ -353,6 +442,8 @@ class DungeonView(tk.Canvas):
             x=194+i*148
             self.rect(x,557,x+140,602,"#2a2c43","#7b7299",2)
             self.text(x+70,580,label,"#ecdbac",12)
+        self.rect(390,611,730,650,"#2a2c43","#7b7299",2)
+        self.text(560,630,"6 DFS ROUTE EXPLORER","#ecdbac",12)
         self.layer="world"
 
     def resume(self):
@@ -465,7 +556,10 @@ class DungeonView(tk.Canvas):
         # cannot cover another corridor's junction or create a false barrier.
         self._corridor_network(paths.values())
         if self.advice is not None and self.advice.route is not None:
-            color="#d8ad61" if self.advice.algorithm=="Dijkstra" else "#8caee8"
+            if self.advice.algorithm == "DFS":
+                color = "#8fd3b2" if self.advice.feasible else "#dfa0a5"
+            else:
+                color = "#d8ad61" if self.advice.algorithm == "Dijkstra" else "#8caee8"
             self.layer="advice"
             for edge in zip(self.advice.route.path,self.advice.route.path[1:]):
                 self.line(self.paths[edge],color,4,dash=(max(1,int(5*self.scale)),max(1,int(4*self.scale))))

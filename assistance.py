@@ -1,9 +1,10 @@
 """Read-only algorithm advice based on the current adventure snapshot."""
+from copy import copy
 from dataclasses import dataclass
 
 from algorithms import Route, dijkstra, reward_constrained_dp
 from dungeon_data import DungeonGraph
-from game import GameEngine
+from game import GameEngine, GameStatus
 
 
 @dataclass(frozen=True)
@@ -55,3 +56,27 @@ def compare_routes(engine: GameEngine) -> tuple[Advice, Advice]:
         return Advice(name,route,treasure,cost,remaining,feasible,explanation)
 
     return describe("Dijkstra",shortest),describe("Reward DP",qualifying)
+
+def explore_routes(engine: GameEngine) -> tuple[Advice, ...]:
+    """Enumerate playable outcomes in depth-first order from the current room."""
+    start = engine.state
+    routes = []
+    stack = [engine]
+    while stack:
+        branch = stack.pop()
+        state = branch.state
+        if state.status == GameStatus.PLAYING:
+            # Reverse the push order so DFS visits passages in map order.
+            for room, _ in reversed(branch.available_passages(affordable_only=True)):
+                child = copy(branch)
+                child.move(room)
+                stack.append(child)
+            continue
+
+        route = Route(state.route[len(start.route)-1:],
+                      state.travel_cost - start.travel_cost,
+                      state.treasure - start.treasure)
+        routes.append(Advice("DFS", route, state.treasure, state.travel_cost,
+                             state.remaining_budget, state.status == GameStatus.VICTORY,
+                             state.reason))
+    return tuple(routes)

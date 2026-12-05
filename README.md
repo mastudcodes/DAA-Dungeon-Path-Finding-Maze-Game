@@ -30,7 +30,7 @@ Choose **Start Adventure**. The HUD shows your room, collected and required trea
 
 - Click a destination room, or press its digit (`0`–`9`). Keys **J, K, L, M** select rooms **10, 11, 12, 13** respectively. Arrows/WASD select a room in that direction.
 - Press **P/Escape** to pause, **R** to restart the current level, and **F1** to open Aid or stop Auto-Solve.
-- In Aid, **1** previews Dijkstra, **2** previews DP, **3** starts DP Auto-Solve, **4** clears the preview, and **5** closes Aid.
+- In Aid, **1** previews Dijkstra, **2** previews DP, **3** starts DP Auto-Solve, **4** clears the preview, **5** closes Aid, and **6** opens DFS Route Explorer. Browse with **←/→** and pick a route with **1–4** to highlight it on the map.
 - After winning Levels 1 through 5, select **Next Level** or press **N**. The final level completes the campaign when all six have been cleared.
 - Use **Level Select** from the title screen to replay unlocked levels. Unlocks last for the current application session.
 
@@ -58,6 +58,8 @@ The original specified eight-room graph remains Level 1. Practice a later dungeo
 ![Ember Catacombs](submission/screenshots/07-ember-catacombs.jpg)
 
 ## Algorithms and results
+
+**Depth-first search (DFS).** Route Explorer copies the current game state and uses a stack to follow each affordable branch until it wins or loses. Two paths through the same room can have different gold or travel totals, so DFS explores both. The picker shows the outcome, cost, and treasure for each route and highlights the selected path in green for a win or pink for a loss. Your live run stays in place. Enumerating routes can take exponential time in the number of rooms because a branching dungeon can have exponentially many paths.
 
 All graph operations are implemented manually in [algorithms.py](algorithms.py). `heapq` provides the priority queue, and `deque` provides Kahn's FIFO queue. No NetworkX or third-party solver is used.
 

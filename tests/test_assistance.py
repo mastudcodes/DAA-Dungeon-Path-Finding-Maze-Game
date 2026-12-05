@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from assistance import compare_routes
+from assistance import compare_routes, explore_routes
 from dungeon_data import DungeonGraph, DungeonLevel
 from game import GameEngine, GameStatus
 from interface import create_game_window
@@ -34,6 +34,17 @@ class AdviceTests(unittest.TestCase):
         _,dp=compare_routes(engine)
         self.assertEqual(dp.route.path,(5,6,7))
         self.assertEqual((dp.total_cost,dp.total_treasure,dp.remaining_budget),(12,45,0))
+
+    def test_dfs_keeps_distinct_routes_through_the_same_room(self):
+        engine, _, _ = build_scenario("normal", 4)
+        engine.move(1)
+        before = engine.state
+        outcomes = {advice.route.path: advice for advice in explore_routes(engine)}
+        self.assertFalse(outcomes[(1, 2)].feasible)
+        winner = outcomes[(1, 3, 4, 2, 10)]
+        self.assertTrue(winner.feasible)
+        self.assertEqual((winner.total_treasure, winner.remaining_budget), (30, 0))
+        self.assertIs(engine.state, before)
 
     def test_no_feasible_route_and_unreachable_exit(self):
         engine,_,_=build_scenario("budget")
@@ -67,6 +78,18 @@ class AssistanceUITests(unittest.TestCase):
                     self.pump(85)
                     if self.view.motion is None:
                         break
+
+    def test_dfs_selection_highlights_route_without_moving(self):
+        view = self.view
+        before = view.engine.state
+        view.open_assistance()
+        view.open_explorer()
+        self.assertTrue(view.explorer)
+        view.select_explored_route(0)
+        self.assertFalse(view.assistance_open)
+        self.assertIs(view.engine.state, before)
+        self.assertEqual(view.advice.algorithm, "DFS")
+        self.assertTrue(view.find_withtag("advice"))
 
     def test_manual_map_has_no_route_overlay_and_advice_preserves_progress(self):
         view=self.view
